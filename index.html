@@ -1,0 +1,554 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="강구항 배차">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="theme-color" content="#0b2540">
+<title>강구항 방어 배차관리</title>
+<style>
+:root{--navy:#0b2540;--teal:#0e8f9a;--bg:#f1f5f8;--line:#dbe4ea;--txt:#13222f;--mut:#64798a;--red:#d64545;--grn:#1f9d63;--amb:#d98a00;--blu:#2467d1}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--bg);color:var(--txt);font:15px/1.45 -apple-system,BlinkMacSystemFont,"Apple SD Gothic Neo","Noto Sans KR","Malgun Gothic",sans-serif}
+header{position:sticky;top:0;z-index:20;background:var(--navy);color:#fff;padding:calc(10px + env(safe-area-inset-top)) 14px 10px;display:flex;align-items:center;justify-content:space-between;gap:8px}
+header h1{font-size:17px;margin:0}
+.hr{display:flex;align-items:center;gap:8px}
+#conn{font-size:11px;padding:3px 8px;border-radius:99px;background:#ffffff26;white-space:nowrap}
+#gear{background:none;border:0;color:#fff;font-size:22px;padding:2px 6px}
+main,#camPane{padding:12px 12px calc(88px + env(safe-area-inset-bottom));max-width:720px;margin:0 auto}
+nav{position:fixed;left:0;right:0;bottom:0;z-index:20;display:flex;background:#fff;border-top:1px solid var(--line);padding-bottom:env(safe-area-inset-bottom)}
+nav button{flex:1;border:0;background:none;padding:8px 0 7px;font-size:11px;color:var(--mut);font-family:inherit}
+nav button b{display:block;font-size:20px;font-weight:400}
+nav button.on{color:var(--teal);font-weight:700}
+.card{background:#fff;border:1px solid var(--line);border-radius:14px;padding:12px;margin-bottom:10px}
+h3{margin:16px 2px 8px;font-size:16px}h4{margin:14px 0 4px}
+label{display:block;font-size:12px;color:var(--mut);margin:8px 0 3px}
+input,select,textarea{width:100%;font:inherit;font-size:16px;padding:9px 10px;border:1px solid var(--line);border-radius:10px;background:#fff;color:var(--txt)}
+input[readonly]{background:#eef2f5;color:#3b4d5b}
+textarea{resize:vertical}
+.btn{border:0;background:var(--teal);color:#fff;border-radius:10px;padding:11px 14px;font:inherit;font-weight:600}
+.btn.sec{background:#e3ecf1;color:#17415a}.btn.red{background:var(--red)}.btn.sm{padding:7px 11px;font-size:13px}
+.btn:disabled{opacity:.45}
+.btns{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
+.between{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.muted{color:var(--mut);font-size:13px}
+.chip{display:inline-block;font-size:12px;font-weight:700;padding:2px 9px;border-radius:99px;white-space:nowrap}
+.chip.blue{background:#dfeaff;color:var(--blu)}.chip.green{background:#d9f3e6;color:var(--grn)}.chip.amber{background:#fff0d0;color:var(--amb)}.chip.gray{background:#e8edf0;color:#52626f}.chip.red{background:#fde0e0;color:var(--red)}
+.srow{display:grid;grid-template-columns:84px 1fr 96px;gap:8px;align-items:center;margin-top:6px}
+.sz{border-top:1px dashed var(--line);padding-top:8px;margin-top:8px}
+.three{display:grid;grid-template-columns:1fr 1fr 1fr;gap:6px}.two{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.five{display:grid;grid-template-columns:repeat(5,1fr);gap:4px}.five input{padding:8px 4px;text-align:center}
+.stats{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:10px}
+.stat{background:#fff;border:1px solid var(--line);border-radius:14px;padding:10px 12px;font-size:13px;color:var(--mut)}
+.stat b{display:block;font-size:24px;color:var(--navy)}.stat b+*{}
+.big{font-size:20px;color:var(--navy)}
+table{width:100%;border-collapse:collapse;font-size:14px;margin-top:6px}th,td{padding:6px 4px;text-align:right;border-bottom:1px solid var(--line)}th:first-child,td:first-child{text-align:left}
+.bar{height:8px;background:#e3ecf1;border-radius:9px;overflow:hidden;margin-top:6px}.bar i{display:block;height:100%;background:var(--teal)}
+.vcard{cursor:pointer}
+.sum{background:#eef6f8;border-radius:10px;padding:10px;margin-top:10px}
+#modal{position:fixed;inset:0;z-index:40;background:#0008;display:none;align-items:flex-end;justify-content:center}
+#modal.on{display:flex}
+#msheet{background:#fff;width:100%;max-width:720px;max-height:90vh;overflow:auto;border-radius:18px 18px 0 0;padding:16px 16px calc(20px + env(safe-area-inset-bottom))}
+#toast{position:fixed;left:12px;right:12px;bottom:calc(86px + env(safe-area-inset-bottom));z-index:60;background:#13222f;color:#fff;padding:11px 14px;border-radius:12px;display:none;font-size:14px}
+#toast.on{display:block}#toast.err{background:var(--red)}
+#camBox{position:relative;background:#000;border-radius:14px;overflow:hidden;min-height:180px}
+#cv{display:block;width:100%;height:auto;background:#000}
+#cov{position:absolute;left:0;top:0;pointer-events:none}
+.warn{background:#fff3cd;border:1px solid #f0d27a;color:#6b4e00;border-radius:12px;padding:10px 12px;margin-top:10px;font-weight:600}
+.okb{background:#e3f6ec;border:1px solid #9bd6b6;color:#145a38;border-radius:12px;padding:8px 12px;margin-top:10px;font-size:13px}
+progress{width:100%;height:10px}
+[hidden]{display:none!important}
+</style>
+</head>
+<body>
+<header><h1>🐟 강구항 방어 배차관리</h1><div class="hr"><span id="conn">…</span><button id="gear" data-act="settings" aria-label="설정">⚙︎</button></div></header>
+<main id="view"></main>
+<section id="camPane" hidden></section>
+<nav>
+<button data-act="tab" data-t="home"><b>🏠</b>대시보드</button>
+<button data-act="tab" data-t="catch"><b>🎣</b>어획입력</button>
+<button data-act="tab" data-t="dispatch"><b>🚚</b>배차계산</button>
+<button data-act="tab" data-t="auction"><b>🔨</b>경매</button>
+<button data-act="tab" data-t="cam"><b>📷</b>AI 카메라</button>
+</nav>
+<div id="modal"><div id="msheet"></div></div>
+<div id="toast"></div>
+<datalist id="docklist"></datalist><datalist id="destlist"></datalist>
+
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
+<script>
+/* ===== 기본 상수 ===== */
+const SIZES=['10kg 이상','8~9kg','6~7kg','5kg대','2~4kg'];
+const BOAT='제1신안호', BUYER='중매인 77호';
+const DEF={docks:['강구항 1부두','강구항 2부두'],dests:['서울 노량진','부산 자갈치','대구','대전'],weights:[12,8.5,6.5,5.5,3]};
+const COLS=['vehicles','catches','dispatches','auctions','settings'];
+const S={vehicles:[],catches:[],dispatches:[],auctions:[],settings:[]};
+let tab='home',selV='';
+const $=s=>document.querySelector(s);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,7);
+const sum=a=>a.reduce((x,y)=>x+(+y||0),0);
+const fmt=n=>Math.round(+n||0).toLocaleString('ko-KR');
+const today=()=>{const d=new Date();return new Date(d-d.getTimezoneOffset()*6e4).toISOString().slice(0,10)};
+const fmtDT=t=>t?new Date(t).toLocaleString('ko-KR',{month:'numeric',day:'numeric',hour:'2-digit',minute:'2-digit'}):'';
+let tt;function toast(m,err){const t=$('#toast');t.textContent=m;t.className='on'+(err?' err':'');clearTimeout(tt);tt=setTimeout(()=>t.className='',err?4500:2200)}
+const L=()=>({...DEF,...(S.settings.find(x=>x.id==='lists')||{})});
+const modelUrl=()=>localStorage.getItem('gg_model')||'';
+function refreshLists(){const l=L();$('#docklist').innerHTML=l.docks.map(d=>`<option value="${esc(d)}">`).join('');$('#destlist').innerHTML=l.dests.map(d=>`<option value="${esc(d)}">`).join('')}
+
+/* ===== 저장소 (Firebase 실시간 / 로컬) ===== */
+const store={mode:'local',db:null,
+ async init(){
+  let cfg=null;try{cfg=JSON.parse(localStorage.getItem('gg_fbcfg')||'null')}catch(e){}
+  if(cfg&&window.firebase){
+   try{
+    if(!firebase.apps.length)firebase.initializeApp(cfg);
+    await firebase.auth().signInAnonymously();
+    store.db=firebase.firestore();store.mode='cloud';
+    COLS.forEach(c=>store.db.collection(c).onSnapshot(s=>{S[c]=s.docs.map(d=>({...d.data(),id:d.id}));scheduleRender()},e=>toast('동기화 오류: '+e.message,1)));
+    return;
+   }catch(e){toast('Firebase 연결 실패: '+e.message+' (이 기기에만 저장합니다)',1)}
+  }
+  COLS.forEach(c=>{try{S[c]=JSON.parse(localStorage.getItem('gg_'+c)||'[]')}catch(e){S[c]=[]}});
+ },
+ put(c,o){
+  o.id=o.id||uid();
+  if(store.mode==='cloud'){store.db.collection(c).doc(o.id).set(JSON.parse(JSON.stringify(o))).catch(e=>toast('저장 실패: '+e.message,1))}
+  else{const i=S[c].findIndex(x=>x.id===o.id);i<0?S[c].push(o):S[c][i]=o;localStorage.setItem('gg_'+c,JSON.stringify(S[c]));scheduleRender()}
+  return o;
+ },
+ del(c,id){
+  if(store.mode==='cloud'){store.db.collection(c).doc(id).delete().catch(e=>toast('삭제 실패: '+e.message,1))}
+  else{S[c]=S[c].filter(x=>x.id!==id);localStorage.setItem('gg_'+c,JSON.stringify(S[c]));scheduleRender()}
+ }};
+
+/* ===== 계산 로직 ===== */
+const activeD=()=>S.dispatches.filter(d=>d.status==='loading'||d.status==='departed');
+function used(cid,i){return sum(S.dispatches.filter(d=>d.status!=='cancelled').flatMap(d=>d.items).filter(it=>it.catchId===cid&&it.size===i).map(it=>it.count))}
+const remain=(c,i)=>(+c.counts[i]||0)-used(c.id,i);
+const unassigned=()=>SIZES.map((_,i)=>sum(S.catches.map(c=>remain(c,i))));
+function vStat(v){
+ if(!v.active)return{t:'운행중지',c:'gray'};
+ const ds=S.dispatches.filter(d=>d.vehicleId===v.id);
+ const l=ds.find(d=>d.status==='loading');if(l)return{t:'상차',c:'blue',d:l};
+ const p=ds.find(d=>d.status==='departed');if(p)return{t:'출발완료',c:'green',d:p};
+ return{t:'대기',c:'amber'};
+}
+const dCount=d=>d?sum(d.items.map(i=>i.count)):0;
+function loadVehicle(vid,counts,dest){
+ const v=S.vehicles.find(x=>x.id===vid);if(!v){toast('차량을 선택하세요',1);return false}
+ const st=vStat(v);
+ if(st.t==='운행중지'){toast('운행중지 차량입니다',1);return false}
+ if(st.t==='출발완료'){toast('출발완료 차량입니다. 복귀완료 처리 후 상차하세요',1);return false}
+ const total=sum(counts);if(!total){toast('상차 마릿수를 입력하세요',1);return false}
+ const un=unassigned();
+ for(let i=0;i<5;i++)if(counts[i]>un[i]){toast(`${SIZES[i]} 미배차는 ${un[i]}마리뿐입니다`,1);return false}
+ const cur=dCount(st.d);
+ if(cur+total>v.capacity){toast(`적재한도 ${v.capacity}마리 초과 (현재 ${cur}마리 + ${total}마리)`,1);return false}
+ const items=[];
+ const cs=S.catches.slice().sort((a,b)=>(a.date||'').localeCompare(b.date||'')||(a.createdAt||0)-(b.createdAt||0));
+ counts.forEach((n,i)=>{let left=n;for(const c of cs){if(left<=0)break;const r=remain(c,i);if(r<=0)continue;const t=Math.min(r,left);items.push({catchId:c.id,size:i,count:t});left-=t}});
+ dest=(dest||'').trim()||st.d?.dest||v.dest||'';
+ const d=st.d?{...st.d,items:[...st.d.items,...items],dest}:{id:uid(),vehicleId:vid,dest,status:'loading',items,createdAt:Date.now()};
+ store.put('dispatches',d);toast(`${v.plate} ${total}마리 상차 완료`);return true;
+}
+function cancelDispatch(id){
+ const d=S.dispatches.find(x=>x.id===id);if(!d)return;
+ if(!confirm('이 배차를 취소할까요?\n연결된 어획 물량은 미배차로 돌아갑니다.'))return;
+ store.put('dispatches',{...d,status:'cancelled',cancelledAt:Date.now()});
+ toast('배차를 취소했습니다. 물량이 미배차로 돌아갔습니다');
+}
+
+/* ===== 렌더링 ===== */
+let rt;function scheduleRender(){clearTimeout(rt);rt=setTimeout(()=>{const a=document.activeElement;if(a&&/INPUT|SELECT|TEXTAREA/.test(a.tagName)&&$('#view').contains(a)){rt=setTimeout(scheduleRender,500);return}render()},80)}
+function render(){
+ document.querySelectorAll('nav button').forEach(b=>b.classList.toggle('on',b.dataset.t===tab));
+ $('#conn').textContent=store.mode==='cloud'?'● 실시간 동기화':'○ 이 기기에만 저장';
+ refreshLists();
+ const cp=$('#camPane'),vw=$('#view');
+ if(tab==='cam'){vw.hidden=true;cp.hidden=false;if(!cp.dataset.init)buildCam();camRefresh();refreshVideos();return}
+ cp.hidden=true;vw.hidden=false;
+ vw.innerHTML={home:vHome,catch:vCatch,dispatch:vDispatch,auction:vAuction}[tab]();
+ if(tab==='auction')auCalc();
+}
+function sizeInputs(p,vals,max){return SIZES.map((s,i)=>`<div class="srow"><span>${s}</span><span class="muted">${max?max[i]:''}</span><input type="number" inputmode="numeric" min="0" id="${p}${i}" value="${vals&&vals[i]?vals[i]:''}" placeholder="0"></div>`).join('')}
+const readCounts=p=>SIZES.map((_,i)=>Math.max(0,parseInt($('#'+p+i)?.value)||0));
+
+function dispRow(d){
+ const v=S.vehicles.find(x=>x.id===d.vehicleId),n=dCount(d);
+ const by=SIZES.map((s,i)=>[s,sum(d.items.filter(x=>x.size===i).map(x=>x.count))]).filter(x=>x[1]).map(x=>`${x[0]} ${x[1]}`).join(' · ');
+ const lab={loading:['상차','blue'],departed:['출발완료','green'],done:['복귀완료','gray'],cancelled:['취소됨','red']}[d.status]||['-','gray'];
+ const live=d.status==='loading'||d.status==='departed';
+ return `<div class="card"><div class="between"><b>${esc(v?v.plate:'삭제된 차량')}</b><span class="chip ${lab[1]}">${lab[0]}</span></div>
+ <div class="muted">${esc(d.dest||'행선지 미정')} · ${n}마리 · ${fmtDT(d.createdAt)}</div><div class="muted">${by}</div>
+ ${live?`<div class="btns">${d.status==='loading'?`<button class="btn sm" data-act="depart" data-id="${d.id}">출발완료</button><button class="btn sm sec" data-act="editdest" data-id="${d.id}">목적지 수정</button>`:`<button class="btn sm" data-act="done" data-id="${d.id}">복귀완료</button>`}<button class="btn sm red" data-act="cancel" data-id="${d.id}">배차 취소</button></div>`:''}</div>`;
+}
+
+function vHome(){
+ const un=unassigned(),tot=SIZES.map((_,i)=>sum(S.catches.map(c=>+c.counts[i]||0))),w=L().weights;
+ const loaded=sum(activeD().map(dCount));
+ const recent=S.dispatches.slice().sort((a,b)=>(b.createdAt||0)-(a.createdAt||0)).slice(0,8);
+ return `<div class="stats"><div class="stat">총 어획<b>${fmt(sum(tot))}마리</b></div><div class="stat">미배차<b>${fmt(sum(un))}마리</b></div><div class="stat">배차중<b>${fmt(loaded)}마리</b></div><div class="stat">추정 중량<b>${fmt(sum(tot.map((n,i)=>n*w[i])))}kg</b></div></div>
+ <div class="card"><b>크기별 현황</b><table><tr><th>크기</th><th>어획</th><th>미배차</th></tr>${SIZES.map((s,i)=>`<tr><td>${s}</td><td>${fmt(tot[i])}</td><td>${fmt(un[i])}</td></tr>`).join('')}</table><div class="muted" style="margin-top:6px">추정 중량은 크기별 대표중량 기준입니다(설정에서 변경).</div></div>
+ <h3>활어차 배차 상태</h3>
+ ${S.vehicles.length?S.vehicles.map(v=>{const st=vStat(v),n=dCount(st.d),p=v.capacity?Math.min(100,n/v.capacity*100):0;return `<div class="card vcard" data-act="vload" data-id="${v.id}"><div class="between"><b>${esc(v.plate)} <span class="muted">${esc(v.driver||'')}</span></b><span class="chip ${st.c}">${st.t}</span></div><div class="muted">${st.d?esc(st.d.dest||'행선지 미정')+' · ':''}적재 ${n}/${v.capacity}마리</div><div class="bar"><i style="width:${p}%"></i></div></div>`}).join(''):'<div class="card muted">배차계산 탭에서 활어차를 등록하세요.</div>'}
+ <h3>최근 배차 내역</h3>${recent.length?recent.map(dispRow).join(''):'<div class="card muted">배차 내역이 없습니다.</div>'}`;
+}
+
+function vCatch(){
+ const sorted=S.catches.slice().sort((a,b)=>(b.date||'').localeCompare(a.date||'')||(b.createdAt||0)-(a.createdAt||0));
+ return `<div class="card"><b>어획 입력</b>
+ <label>어선명</label><input value="🔒 ${BOAT}" readonly>
+ <div class="two"><div><label>날짜</label><input type="date" id="cd" value="${today()}"></div><div><label>접안 부두</label><input id="cdock" list="docklist" placeholder="부두 선택/입력"></div></div>
+ <label>크기별 마릿수</label>${sizeInputs('cn')}
+ <div class="btns"><button class="btn" data-act="csave">어획 등록</button><button class="btn sec" data-act="lists">부두 목록 편집</button></div></div>
+ <h3>어획 내역</h3>${sorted.length?sorted.map(c=>{const r=SIZES.map((_,i)=>remain(c,i));return `<div class="card"><div class="between"><b>${esc(c.date)} · ${esc(c.dock||'-')}</b>${c.source==='ai'?'<span class="chip blue">AI</span>':''}</div><div class="muted">${esc(c.boat||BOAT)} · 총 ${sum(c.counts)}마리 · 미배차 ${sum(r)}마리</div><div class="muted">${SIZES.map((s,i)=>c.counts[i]?`${s} ${c.counts[i]}`:'').filter(Boolean).join(' · ')}</div><div class="btns"><button class="btn sm sec" data-act="cedit" data-id="${c.id}">편집</button><button class="btn sm red" data-act="cdel" data-id="${c.id}">삭제</button></div></div>`}).join(''):'<div class="card muted">등록된 어획이 없습니다.</div>'}`;
+}
+
+function vDispatch(){
+ const un=unassigned(),vs=S.vehicles;
+ const v=vs.find(x=>x.id===selV)||vs.find(x=>vStat(x).t!=='운행중지')||vs[0];if(v)selV=v.id;
+ let form='<div class="card">등록된 활어차가 없습니다. 아래에서 차량을 추가하세요.</div>';
+ if(v){const st=vStat(v),cur=dCount(st.d);
+  form=`<div class="card"><b>배차 계산 (마릿수 기준)</b><label>활어차</label>
+  <select id="dv">${vs.map(x=>`<option value="${x.id}" ${x.id===v.id?'selected':''}>${esc(x.plate)} · ${vStat(x).t}</option>`).join('')}</select>
+  <p class="muted">상태 <b>${st.t}</b> · 적재한도 ${v.capacity}마리 · 현재 ${cur}마리 · 남은자리 <b>${Math.max(0,v.capacity-cur)}</b>마리</p>
+  ${sizeInputs('lc',null,un.map(n=>'미배차 '+n))}
+  <div class="muted" id="lsum" style="margin-top:6px"></div>
+  <label>출하 목적지</label><input id="dd" list="destlist" value="${esc(st.d?.dest||v.dest||'')}">
+  <div class="btns"><button class="btn" data-act="dload">상차 확정</button><button class="btn sec" data-act="dfill">빈자리 채우기</button><button class="btn sec" data-act="lists">행선지 목록 편집</button></div></div>`}
+ const act=activeD().sort((a,b)=>(b.createdAt||0)-(a.createdAt||0));
+ const all=S.dispatches.filter(d=>d.status==='done'||d.status==='cancelled').sort((a,b)=>(b.createdAt||0)-(a.createdAt||0)).slice(0,10);
+ return form+`<h3>진행 중 배차</h3>${act.length?act.map(dispRow).join(''):'<div class="card muted">진행 중인 배차가 없습니다.</div>'}
+ <h3>활어차 등록·관리</h3>${vs.map(x=>{const st=vStat(x);return `<div class="card"><div class="between"><b>${esc(x.plate)}</b><span class="chip ${st.c}">${st.t}</span></div><div class="muted">${esc(x.driver||'-')} · ${esc(x.tons||'-')}톤 · 한도 ${x.capacity}마리 · 수조 ${esc(x.tanks||'-')}칸 · ${esc(x.dest||'-')}</div><div class="btns"><button class="btn sm sec" data-act="vedit" data-id="${x.id}">편집</button><button class="btn sm red" data-act="vdel" data-id="${x.id}">삭제</button></div></div>`}).join('')}
+ <button class="btn" data-act="vedit" data-id="">+ 활어차 추가</button>
+ ${all.length?`<h3>지난 배차</h3>${all.map(dispRow).join('')}`:''}`;
+}
+
+/* ===== 경매 ===== */
+const newAU=()=>({editId:null,date:today(),unit:'head',mode:'keep',heads:[0,0,0,0,0],prices:[0,0,0,0,0],good:[0,0,0,0,0]});
+let AU=newAU();
+function auRows(a,w){return SIZES.map((_,i)=>{const h=+a.heads[i]||0,g=Math.min(+a.good[i]||0,h),p=+a.prices[i]||0,up=a.unit==='kg'?p*w[i]:p,sh=a.mode==='deduct'?h-g:h;return{h,g,p,pct:h?g/h*100:0,amt:sh*up,gamt:g*up}})}
+function auRead(){AU.date=$('#adate').value;AU.unit=$('#aunit').value;AU.mode=$('#amode').value;SIZES.forEach((_,i)=>{AU.heads[i]=+$('#ah'+i).value||0;AU.prices[i]=+$('#ap'+i).value||0;AU.good[i]=+$('#ag'+i).value||0})}
+function auCalc(){
+ if(!$('#adate'))return;auRead();
+ const r=auRows(AU,L().weights);
+ r.forEach((x,i)=>{$('#ar'+i).innerHTML=`우수율 <b>${x.pct.toFixed(1)}%</b> · 정산 <b>${fmt(x.amt)}원</b> · 우수분 ${fmt(x.gamt)}원`});
+ const H=sum(r.map(x=>x.h)),G=sum(r.map(x=>x.g));
+ $('#asum').innerHTML=`전체 ${fmt(H)}마리 · 우수 ${fmt(G)}마리 (<b>${H?(G/H*100).toFixed(1):'0.0'}%</b>)<br>예상 정산금액 <b class="big">${fmt(sum(r.map(x=>x.amt)))}원</b>`;
+}
+function vAuction(){
+ const w=L().weights;
+ return `<div class="card"><div class="between"><b>${AU.editId?'경매 내역 수정':'경매 입력'}</b><span class="chip gray">🔒 ${BUYER}</span></div>
+ <label>중도매인</label><input value="🔒 ${BUYER}" readonly>
+ <div class="two"><div><label>경매일</label><input type="date" id="adate" value="${AU.date}"></div>
+ <div><label>단가 기준</label><select id="aunit"><option value="head" ${AU.unit==='head'?'selected':''}>원/마리</option><option value="kg" ${AU.unit==='kg'?'selected':''}>원/kg (대표중량 추정)</option></select></div></div>
+ <label>우수 정산 방식</label><select id="amode"><option value="keep" ${AU.mode==='keep'?'selected':''}>우수 포함 정산</option><option value="deduct" ${AU.mode==='deduct'?'selected':''}>우수 제외 정산 (우수 별도 집계)</option></select>
+ ${SIZES.map((s,i)=>`<div class="sz"><b>${s}</b><div class="three"><div><label>마릿수</label><input type="number" inputmode="numeric" min="0" id="ah${i}" value="${AU.heads[i]||''}"></div><div><label>단가(원)</label><input type="number" inputmode="numeric" min="0" id="ap${i}" value="${AU.prices[i]||''}"></div><div><label>우수 마릿수</label><input type="number" inputmode="numeric" min="0" id="ag${i}" value="${AU.good[i]||''}"></div></div><div class="muted" id="ar${i}" style="margin-top:4px"></div></div>`).join('')}
+ <div class="sum" id="asum"></div>
+ <div class="btns"><button class="btn" data-act="ausave">${AU.editId?'수정 저장':'저장'}</button><button class="btn sec" data-act="aufill">어획 물량에서 마릿수 불러오기</button><button class="btn sec" data-act="aureset">초기화</button></div></div>
+ <h3>경매 내역</h3>${S.auctions.length?S.auctions.slice().sort((a,b)=>(b.date||'').localeCompare(a.date||'')||(b.createdAt||0)-(a.createdAt||0)).map(a=>`<div class="card"><div class="between"><b>${esc(a.date)}</b><span class="chip gray">${esc(a.buyer||BUYER)}</span></div><div class="muted">${fmt(sum(a.heads))}마리 · 우수 ${fmt(sum(a.good))}마리 · ${a.unit==='kg'?'원/kg':'원/마리'} · ${a.mode==='deduct'?'우수 제외':'우수 포함'}</div><div>정산 <b>${fmt(a.total)}원</b></div><div class="btns"><button class="btn sm sec" data-act="auedit" data-id="${a.id}">불러와 수정</button><button class="btn sm red" data-act="audel" data-id="${a.id}">삭제</button></div></div>`).join(''):'<div class="card muted">저장된 경매 내역이 없습니다.</div>'}`;
+}
+
+/* ===== 모달 ===== */
+function openModal(h){$('#msheet').innerHTML=h;$('#modal').classList.add('on')}
+function closeModal(){$('#modal').classList.remove('on');$('#msheet').innerHTML=''}
+function openLoad(id){
+ const v=S.vehicles.find(x=>x.id===id);if(!v)return;
+ const st=vStat(v),un=unassigned();
+ openModal(`<h3 style="margin-top:0">${esc(v.plate)} · ${esc(v.driver||'')}</h3><p class="muted">상태 <b>${st.t}</b> · 적재 ${dCount(st.d)}/${v.capacity}마리</p>
+ ${sizeInputs('mc',null,un.map(n=>'미배차 '+n))}
+ <label>출하 목적지</label><input id="mdest" list="destlist" value="${esc(st.d?.dest||v.dest||'')}">
+ <div class="btns"><button class="btn" data-act="mload" data-id="${id}">상차 확정</button><button class="btn sec" data-act="mgo" data-id="${id}">상차창 (배차계산 이동)</button><button class="btn sec" data-act="close">닫기</button></div>`);
+}
+function openVeh(id){
+ const v=S.vehicles.find(x=>x.id===id)||{active:true,capacity:300,tanks:4};
+ openModal(`<h3 style="margin-top:0">${id?'활어차 편집':'활어차 추가'}</h3>
+ <label>차량번호</label><input id="vp" value="${esc(v.plate||'')}">
+ <div class="two"><div><label>기사명</label><input id="vd" value="${esc(v.driver||'')}"></div><div><label>톤수</label><input id="vt" value="${esc(v.tons||'')}" inputmode="decimal"></div></div>
+ <div class="two"><div><label>적재한도(마리)</label><input id="vc" type="number" inputmode="numeric" value="${v.capacity||''}"></div><div><label>수조 칸수</label><input id="vk" type="number" inputmode="numeric" value="${v.tanks||''}"></div></div>
+ <label>기본 행선지</label><input id="vdest" list="destlist" value="${esc(v.dest||'')}">
+ <label>운행 상태</label><select id="va"><option value="1" ${v.active?'selected':''}>운행</option><option value="0" ${!v.active?'selected':''}>운행중지</option></select>
+ <div class="btns"><button class="btn" data-act="vsave" data-id="${id||''}">저장</button><button class="btn sec" data-act="close">닫기</button></div>`);
+}
+function openCatchEdit(id){
+ const c=S.catches.find(x=>x.id===id);if(!c)return;
+ openModal(`<h3 style="margin-top:0">어획 편집</h3><label>어선명</label><input value="🔒 ${BOAT}" readonly>
+ <div class="two"><div><label>날짜</label><input type="date" id="ed" value="${esc(c.date)}"></div><div><label>접안 부두</label><input id="edock" list="docklist" value="${esc(c.dock||'')}"></div></div>
+ <label>크기별 마릿수 (배차된 수량 이하로는 줄일 수 없음)</label>${sizeInputs('en',c.counts,SIZES.map((_,i)=>'배차 '+used(c.id,i)))}
+ <div class="btns"><button class="btn" data-act="cupdate" data-id="${id}">저장</button><button class="btn sec" data-act="close">닫기</button></div>`);
+}
+function openSettings(){
+ const l=L();
+ openModal(`<h3 style="margin-top:0">설정</h3>
+ <h4>실시간 동기화 (Firebase)</h4><p class="muted">현재: <b>${store.mode==='cloud'?'연결됨':'미연결 (이 기기에만 저장)'}</b><br>Firebase 콘솔 → 프로젝트 설정 → 내 앱(웹)의 firebaseConfig 를 붙여넣으세요.</p>
+ <textarea id="sfb" rows="5" placeholder='const firebaseConfig = { apiKey: "...", authDomain: "...", projectId: "...", ... }'>${esc(localStorage.getItem('gg_fbraw')||'')}</textarea>
+ <div class="btns"><button class="btn sm" data-act="sfbsave">연결 저장</button><button class="btn sm sec" data-act="sfbclear">연결 해제</button></div>
+ <h4>AI 분석 모델 주소</h4><input id="smodel" value="${esc(modelUrl())}" placeholder="https://내서버/detect">
+ <p class="muted">비워두면 'AI 모델 연결 필요'로 표시되고 분석 수치는 만들지 않습니다. 주소로 프레임 이미지(multipart, 필드명 image)를 POST하면 {"detections":[{"box":[x,y,w,h],"confidence":0.9,"weight_kg":7.2}]} 형태로 응답해야 합니다. box는 0~1 비율 또는 픽셀, 크기는 size(0~4) 또는 weight_kg 중 하나.</p>
+ <h4>크기별 대표중량 (kg, 예상 중량 계산용)</h4><div class="five">${SIZES.map((s,i)=>`<div><div class="muted" style="font-size:10px;text-align:center">${s}</div><input id="sw${i}" inputmode="decimal" value="${l.weights[i]}"></div>`).join('')}</div>
+ <h4>접안 부두 목록 (한 줄에 하나)</h4><textarea id="sdocks" rows="3">${esc(l.docks.join('\n'))}</textarea>
+ <h4>기본 행선지 목록 (한 줄에 하나)</h4><textarea id="sdests" rows="3">${esc(l.dests.join('\n'))}</textarea>
+ <div class="btns"><button class="btn" data-act="ssave">저장</button><button class="btn sec" data-act="sdef">목록 기본값으로</button><button class="btn sec" data-act="close">닫기</button></div>`);
+}
+
+/* ===== 이벤트 ===== */
+const ACT={
+ tab:d=>{tab=d.t;closeModal();render();window.scrollTo(0,0)},
+ close:closeModal,
+ settings:openSettings,
+ lists:openSettings,
+ vload:d=>openLoad(d.id),
+ mload:d=>{if(loadVehicle(d.id,readCounts('mc'),$('#mdest').value))closeModal()},
+ mgo:d=>{const c=readCounts('mc');if(sum(c)&&!loadVehicle(d.id,c,$('#mdest').value))return;selV=d.id;tab='dispatch';closeModal();render();window.scrollTo(0,0)},
+ depart:d=>{const x=S.dispatches.find(y=>y.id===d.id);if(x){store.put('dispatches',{...x,status:'departed',departedAt:Date.now()});toast('출발완료 처리')}},
+ done:d=>{const x=S.dispatches.find(y=>y.id===d.id);if(x){store.put('dispatches',{...x,status:'done',doneAt:Date.now()});toast('복귀완료 — 차량이 대기 상태가 됩니다')}},
+ cancel:d=>cancelDispatch(d.id),
+ editdest:d=>{const x=S.dispatches.find(y=>y.id===d.id);if(!x)return;const n=prompt('출하 목적지',x.dest||'');if(n!==null)store.put('dispatches',{...x,dest:n.trim()})},
+ csave:()=>{const c=readCounts('cn'),dock=$('#cdock').value.trim();if(!dock)return toast('접안 부두를 입력하세요',1);if(!sum(c))return toast('마릿수를 입력하세요',1);
+  store.put('catches',{boat:BOAT,date:$('#cd').value||today(),dock,counts:c,source:'manual',createdAt:Date.now()});toast('어획을 등록했습니다');SIZES.forEach((_,i)=>$('#cn'+i).value='')},
+ cedit:d=>openCatchEdit(d.id),
+ cupdate:d=>{const c=S.catches.find(x=>x.id===d.id),n=readCounts('en');for(let i=0;i<5;i++)if(n[i]<used(c.id,i))return toast(`${SIZES[i]}는 이미 ${used(c.id,i)}마리 배차되어 줄일 수 없습니다`,1);
+  const dock=$('#edock').value.trim();if(!dock)return toast('접안 부두를 입력하세요',1);store.put('catches',{...c,boat:BOAT,date:$('#ed').value,dock,counts:n});closeModal();toast('수정했습니다')},
+ cdel:d=>{const c=S.catches.find(x=>x.id===d.id);if(SIZES.some((_,i)=>used(c.id,i)>0))return toast('배차된 물량이 있어 삭제할 수 없습니다. 먼저 배차를 취소하세요',1);if(confirm('이 어획 기록을 삭제할까요?'))store.del('catches',d.id)},
+ dload:()=>{loadVehicle($('#dv').value,readCounts('lc'),$('#dd').value)},
+ dfill:()=>{const v=S.vehicles.find(x=>x.id===$('#dv').value);if(!v)return;let free=v.capacity-dCount(vStat(v).d);const un=unassigned();SIZES.forEach((_,i)=>{const t=Math.max(0,Math.min(un[i],free));free-=t;$('#lc'+i).value=t||''});auInfo()},
+ vedit:d=>openVeh(d.id),
+ vsave:d=>{const plate=$('#vp').value.trim(),cap=parseInt($('#vc').value)||0;if(!plate)return toast('차량번호를 입력하세요',1);if(cap<=0)return toast('적재한도(마리)를 입력하세요',1);
+  const old=S.vehicles.find(x=>x.id===d.id)||{};store.put('vehicles',{...old,id:d.id||undefined,plate,driver:$('#vd').value.trim(),tons:$('#vt').value.trim(),capacity:cap,tanks:parseInt($('#vk').value)||0,dest:$('#vdest').value.trim(),active:$('#va').value==='1'});closeModal();toast('저장했습니다')},
+ vdel:d=>{const v=S.vehicles.find(x=>x.id===d.id);if(vStat(v).d)return toast('진행 중인 배차가 있어 삭제할 수 없습니다',1);if(confirm(`${v.plate} 차량을 삭제할까요?`))store.del('vehicles',d.id)},
+ aufill:()=>{auRead();const cs=S.catches.filter(c=>c.date===AU.date);if(!cs.length)return toast('해당 경매일의 어획 기록이 없습니다',1);AU.heads=SIZES.map((_,i)=>sum(cs.map(c=>c.counts[i])));render()},
+ aureset:()=>{AU=newAU();render()},
+ ausave:()=>{auRead();const r=auRows(AU,L().weights);if(!sum(AU.heads))return toast('마릿수를 입력하세요',1);
+  store.put('auctions',{id:AU.editId||undefined,date:AU.date,buyer:BUYER,unit:AU.unit,mode:AU.mode,heads:AU.heads.slice(),prices:AU.prices.slice(),good:AU.good.slice(),total:sum(r.map(x=>x.amt)),createdAt:Date.now()});toast('경매 내역을 저장했습니다');AU=newAU();render()},
+ auedit:d=>{const a=S.auctions.find(x=>x.id===d.id);if(!a)return;AU={editId:a.id,date:a.date,unit:a.unit,mode:a.mode,heads:a.heads.slice(),prices:a.prices.slice(),good:a.good.slice()};render();window.scrollTo(0,0)},
+ audel:d=>{if(confirm('이 경매 내역을 삭제할까요?'))store.del('auctions',d.id)},
+ sfbsave:()=>{const raw=$('#sfb').value,o={};for(const m of raw.matchAll(/(\w+)\s*:\s*["']([^"']*)["']/g))o[m[1]]=m[2];if(!o.apiKey||!o.projectId)return toast('firebaseConfig에서 apiKey, projectId를 찾지 못했습니다',1);localStorage.setItem('gg_fbcfg',JSON.stringify(o));localStorage.setItem('gg_fbraw',raw);location.reload()},
+ sfbclear:()=>{localStorage.removeItem('gg_fbcfg');localStorage.removeItem('gg_fbraw');location.reload()},
+ ssave:()=>{localStorage.setItem('gg_model',$('#smodel').value.trim());const w=SIZES.map((_,i)=>{const x=parseFloat($('#sw'+i).value);return x>0?x:DEF.weights[i]});const ln=id=>$(id).value.split('\n').map(s=>s.trim()).filter(Boolean);
+  store.put('settings',{id:'lists',docks:ln('#sdocks'),dests:ln('#sdests'),weights:w});closeModal();toast('설정을 저장했습니다');render()},
+ sdef:()=>{store.put('settings',{id:'lists',...DEF});closeModal();toast('기본값으로 되돌렸습니다')}
+};
+document.addEventListener('click',e=>{const t=e.target.closest('[data-act]');if(t){const f=ACT[t.dataset.act];if(f)f(t.dataset,t)}else if(e.target.id==='modal')closeModal()});
+function auInfo(){const v=S.vehicles.find(x=>x.id===$('#dv')?.value);if(!v||!$('#lsum'))return;const n=sum(readCounts('lc')),cur=dCount(vStat(v).d);$('#lsum').innerHTML=`입력 ${n}마리 → 적재 ${cur+n}/${v.capacity}마리${cur+n>v.capacity?' <b style="color:var(--red)">(한도 초과)</b>':''}`}
+document.addEventListener('input',e=>{if(tab==='auction')auCalc();else if(tab==='dispatch'&&/^lc\d$/.test(e.target.id))auInfo();else if(e.target.dataset&&e.target.dataset.cc!==undefined)camSetCount(e.target)});
+document.addEventListener('change',e=>{if(e.target.id==='dv'){selV=e.target.value;render()}});
+document.addEventListener('keydown',e=>{if(e.key==='Escape')closeModal()});
+
+/* ===== AI 카메라 ===== */
+const idb={db:null,open(){return new Promise((res,rej)=>{if(idb.db)return res(idb.db);const r=indexedDB.open('gg-videos',1);r.onupgradeneeded=()=>r.result.createObjectStore('v',{keyPath:'id'});r.onsuccess=()=>{idb.db=r.result;res(r.result)};r.onerror=()=>rej(r.error)})},
+ async tx(m,f){const db=await idb.open();return new Promise((res,rej)=>{const t=db.transaction('v',m);const o=f(t.objectStore('v'));t.oncomplete=()=>res(o&&o.result);t.onerror=()=>rej(t.error)})}};
+const cam={stream:null,rec:null,chunks:[],mime:'',tracks:[],nid:1,counts:[0,0,0,0,0],unk:0,confSum:0,confN:0,busy:false,timer:null,source:'none',abort:false,url:null,lastBlob:null,precise:false};
+let cv=null;
+const COL=['#e53935','#fb8c00','#fdd835','#43a047','#1e88e5'];
+
+function buildCam(){
+ const p=$('#camPane');p.dataset.init=1;
+ p.innerHTML=`<div class="card"><div class="between"><b>AI 카메라</b><span class="chip gray" id="cstate">정지</span></div>
+ <div id="camBox"><video id="cv" playsinline webkit-playsinline muted autoplay></video><canvas id="cov"></canvas></div>
+ <div class="btns"><button class="btn sm" data-cam="start">카메라 시작</button><button class="btn sm sec" data-cam="stop">카메라 종료</button><button class="btn sm red" data-cam="rec" id="crec">● 촬영 시작</button><label class="btn sm sec" style="margin:0;display:inline-block">영상 불러오기<input type="file" id="cfile" accept="video/*" hidden></label></div>
+ <div id="cwarn"></div></div>
+ <div class="card"><b>AI 영상분석</b>
+ <div class="btns"><button class="btn sm" data-cam="live" id="clive">실시간 분석 시작</button><button class="btn sm sec" data-cam="precise" id="cprec">정밀 분석 (촬영/불러온 영상)</button><button class="btn sm sec" data-cam="abort">중단</button></div>
+ <div id="cprogwrap" hidden style="margin-top:8px"><progress id="cprog" max="100" value="0"></progress><div class="muted" id="cprogt"></div></div>
+ <table style="margin-top:10px"><tr><th>크기</th><th>인식 마릿수 (수정 가능)</th></tr>${SIZES.map((s,i)=>`<tr><td>${s}</td><td><input type="number" inputmode="numeric" min="0" data-cc="${i}" id="cc${i}" style="width:90px;text-align:right"></td></tr>`).join('')}</table>
+ <div class="sum"><div>전체 <b id="ctot">0</b>마리 <span class="muted" id="cunk"></span></div><div>예상 중량 <b id="cwt">—</b></div><div>분석 신뢰도 <b id="cconf">—</b></div></div>
+ <div class="muted" style="margin-top:6px">동일 개체는 프레임 간 추적(IoU)으로 중복 집계를 막습니다. 화면 밖으로 나갔다가 다시 들어오면 새 개체로 셀 수 있으니 결과를 확인해 주세요.</div></div>
+ <div class="card"><b>어획입력에 반영</b>
+ <label>어선명</label><input value="🔒 ${BOAT}" readonly>
+ <div class="two"><div><label>날짜</label><input type="date" id="cdate"></div><div><label>접안 부두</label><input id="cdock2" list="docklist" placeholder="부두 선택/입력"></div></div>
+ <div class="btns"><button class="btn" data-cam="sync">어획입력으로 저장 (배차계산에 반영)</button><button class="btn sec" data-cam="reset">결과 초기화</button></div></div>
+ <div class="card"><b>저장된 영상</b><div id="cvids" class="muted">불러오는 중…</div></div>`;
+ cv=$('#cv');$('#cdate').value=today();
+ cv.addEventListener('loadedmetadata',()=>drawBoxes(true));
+ $('#cfile').addEventListener('change',e=>{const f=e.target.files[0];if(f)playFile(f);e.target.value=''});
+ p.addEventListener('click',e=>{const b=e.target.closest('[data-cam]');if(!b)return;const f=CAM[b.dataset.cam];if(f)f(b.dataset)});
+}
+function camSetCount(el){cam.counts[+el.dataset.cc]=Math.max(0,parseInt(el.value)||0);camRefresh(false,true)}
+function camRefresh(showNeed,keepInputs){
+ if(!cv)return;
+ const has=!!modelUrl();
+ $('#cwarn').innerHTML=has?`<div class="okb">AI 모델 연결됨 · 인식 결과만 집계합니다.</div>`:`<div class="warn">⚠ AI 모델 연결 필요<div style="font-weight:400;font-size:13px;margin-top:2px">설정(⚙︎)에서 모델 주소를 연결하면 분석할 수 있습니다. 연결 전에는 분석 수치를 만들지 않으며, 카메라·촬영·영상 불러오기는 지금도 사용할 수 있어요.</div></div>`;
+ $('#cstate').textContent=cam.timer?'실시간 분석 중':cam.precise?'정밀 분석 중':cam.rec?'촬영 중':cam.source==='cam'?'카메라 켜짐':cam.source==='file'?'영상 재생':'정지';
+ $('#clive').textContent=cam.timer?'실시간 분석 중지':'실시간 분석 시작';
+ $('#crec').textContent=cam.rec?'■ 촬영 종료·저장':'● 촬영 시작';
+ const tot=sum(cam.counts),w=L().weights;
+ if(!keepInputs)SIZES.forEach((_,i)=>{const el=$('#cc'+i);if(el&&document.activeElement!==el)el.value=cam.counts[i]||''});
+ $('#ctot').textContent=tot;$('#cunk').textContent=cam.unk?`(크기 미분류 ${cam.unk}마리 제외)`:'';
+ $('#cwt').textContent=tot?`${fmt(sum(cam.counts.map((n,i)=>n*w[i])))}kg (대표중량 추정)`:'—';
+ $('#cconf').textContent=cam.confN?`${Math.round(cam.confSum/cam.confN*100)}%`:(has?'—':'AI 모델 연결 필요');
+ if(showNeed)toast('AI 모델 연결 필요 — 설정(⚙︎)에서 모델 주소를 입력하세요',1);
+}
+function resetResults(){cam.tracks=[];cam.nid=1;cam.counts=[0,0,0,0,0];cam.unk=0;cam.confSum=0;cam.confN=0;drawBoxes(true);camRefresh()}
+function stopStream(){if(cam.stream){cam.stream.getTracks().forEach(t=>t.stop());cam.stream=null}}
+function stopLive(){if(cam.timer){clearInterval(cam.timer);cam.timer=null}}
+async function camStart(){
+ if(!navigator.mediaDevices||!navigator.mediaDevices.getUserMedia)return toast('카메라를 사용할 수 없습니다. HTTPS 주소(https://…)에서 사파리/크롬으로 열어주세요',1);
+ try{
+  stopStream();clearFile();
+  cam.stream=await navigator.mediaDevices.getUserMedia({video:{facingMode:{ideal:'environment'},width:{ideal:1280},height:{ideal:720}},audio:false});
+  cv.srcObject=cam.stream;cv.controls=false;cv.muted=true;await cv.play();cam.source='cam';camRefresh();
+ }catch(e){toast(e.name==='NotAllowedError'?'카메라 권한을 허용해 주세요 (설정 → 브라우저 → 카메라)':'카메라를 열 수 없습니다: '+e.message,1)}
+}
+function clearFile(){if(cam.url){URL.revokeObjectURL(cam.url);cam.url=null}cv.removeAttribute('src');cv.load()}
+function camStop(){if(cam.rec)stopRec();stopLive();stopStream();if(cam.source==='cam'){cv.srcObject=null;cam.source='none'}drawBoxes(true);camRefresh()}
+function startRec(){
+ if(!cam.stream)return toast('먼저 카메라를 시작하세요',1);
+ if(typeof MediaRecorder==='undefined')return toast('이 브라우저는 동영상 촬영을 지원하지 않습니다 (iOS 14.3 이상 필요)',1);
+ cam.mime=['video/mp4','video/webm;codecs=vp9','video/webm;codecs=vp8','video/webm'].find(t=>MediaRecorder.isTypeSupported(t))||'';
+ try{cam.rec=cam.mime?new MediaRecorder(cam.stream,{mimeType:cam.mime}):new MediaRecorder(cam.stream)}catch(e){return toast('촬영을 시작할 수 없습니다: '+e.message,1)}
+ cam.chunks=[];cam.rec.ondataavailable=e=>{if(e.data&&e.data.size)cam.chunks.push(e.data)};
+ cam.rec.onstop=async()=>{
+  const type=(cam.rec.mimeType||cam.mime||'video/mp4').split(';')[0],ext=type.includes('mp4')?'mp4':'webm';
+  const blob=new Blob(cam.chunks,{type}),d=new Date(),pad=n=>String(n).padStart(2,'0');
+  const rec={id:uid(),name:`방어촬영_${d.getFullYear()}${pad(d.getMonth()+1)}${pad(d.getDate())}_${pad(d.getHours())}${pad(d.getMinutes())}${pad(d.getSeconds())}.${ext}`,blob,size:blob.size,createdAt:Date.now()};
+  cam.rec=null;cam.lastBlob=rec;
+  try{await idb.tx('readwrite',s=>s.put(rec));toast('영상을 이 기기(앱)에 저장했습니다')}catch(e){toast('앱 저장 실패: '+e.message+' — 아래 버튼으로 직접 저장하세요',1)}
+  stopLive();stopStream();playFile(blob);refreshVideos();
+ };
+ cam.rec.start(1000);camRefresh();
+}
+function stopRec(){try{cam.rec&&cam.rec.state!=='inactive'&&cam.rec.stop()}catch(e){}}
+function playFile(blob){
+ stopStream();stopLive();clearFile();
+ cam.url=URL.createObjectURL(blob);cv.srcObject=null;cv.src=cam.url;cv.controls=true;cv.muted=true;cam.source='file';
+ resetResults();cv.load();cv.play().catch(()=>{});
+}
+async function refreshVideos(){
+ const box=$('#cvids');if(!box)return;
+ try{
+  const all=(await idb.tx('readonly',s=>s.getAll())||[]).sort((a,b)=>b.createdAt-a.createdAt);
+  box.innerHTML=all.length?all.map(v=>`<div class="between" style="padding:8px 0;border-bottom:1px solid var(--line)"><div style="min-width:0"><div style="color:var(--txt);word-break:break-all">${esc(v.name)}</div><div>${(v.size/1048576).toFixed(1)}MB · ${fmtDT(v.createdAt)}</div></div><div class="btns" style="margin:0;flex-shrink:0"><button class="btn sm" data-cam="vplay" data-id="${v.id}">불러오기</button><button class="btn sm sec" data-cam="vsave" data-id="${v.id}">저장/공유</button><button class="btn sm red" data-cam="vdel" data-id="${v.id}">삭제</button></div></div>`).join(''):'저장된 영상이 없습니다.';
+ }catch(e){box.textContent='저장된 영상을 불러올 수 없습니다.'}
+}
+async function saveOut(rec){
+ const file=new File([rec.blob],rec.name,{type:rec.blob.type||'video/mp4'});
+ try{if(navigator.canShare&&navigator.canShare({files:[file]})){await navigator.share({files:[file],title:rec.name});return}}catch(e){if(e.name==='AbortError')return}
+ const a=document.createElement('a');a.href=URL.createObjectURL(rec.blob);a.download=rec.name;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),60000);
+}
+
+/* --- 분석 --- */
+function sizeOf(d){
+ if(Number.isInteger(d.size)&&d.size>=0&&d.size<5)return d.size;
+ const w=parseFloat(d.weight_kg);if(!isFinite(w)||w<=0)return null;
+ return w>=10?0:w>=8?1:w>=6?2:w>=5?3:4;
+}
+function normDet(d,fw,fh){
+ let b=d.box||d.bbox;if(!b)return null;
+ if(!Array.isArray(b))b=[b.x,b.y,b.w??b.width,b.h??b.height];
+ b=b.map(Number);if(b.length<4||b.some(x=>!isFinite(x)))return null;
+ if(b.some(x=>x>1.5)){b=[b[0]/fw,b[1]/fh,b[2]/fw,b[3]/fh]}
+ return{box:b,conf:+d.confidence||+d.conf||0,size:sizeOf(d)};
+}
+async function detect(src){
+ const url=modelUrl();if(!url)throw{noModel:true};
+ const vw=src.videoWidth,vh=src.videoHeight;if(!vw||!vh)return null;
+ const sc=Math.min(1,640/vw),c=document.createElement('canvas');c.width=Math.round(vw*sc);c.height=Math.round(vh*sc);
+ c.getContext('2d').drawImage(src,0,0,c.width,c.height);
+ const blob=await new Promise(r=>c.toBlob(r,'image/jpeg',.7));
+ const fd=new FormData();fd.append('image',blob,'frame.jpg');
+ const res=await fetch(url,{method:'POST',body:fd});
+ if(!res.ok)throw new Error('모델 서버 응답 오류 ('+res.status+')');
+ const j=await res.json();
+ return (j.detections||[]).map(d=>normDet(d,c.width,c.height)).filter(Boolean);
+}
+function iou(a,b){const x1=Math.max(a[0],b[0]),y1=Math.max(a[1],b[1]),x2=Math.min(a[0]+a[2],b[0]+b[2]),y2=Math.min(a[1]+a[3],b[1]+b[3]);const i=Math.max(0,x2-x1)*Math.max(0,y2-y1);return i/((a[2]*a[3]+b[2]*b[3]-i)||1)}
+function topVote(t){let best=null,n=0;for(const k in t.votes)if(t.votes[k]>n){n=t.votes[k];best=+k}return best}
+function trackStep(dets,minHits,maxMiss){
+ const used=new Set();
+ dets.forEach(d=>{
+  let best=null,bi=.3;
+  cam.tracks.forEach(t=>{if(used.has(t))return;const v=iou(t.box,d.box);if(v>bi){bi=v;best=t}});
+  if(best){used.add(best);best.box=d.box;best.hits++;best.miss=0;best.conf=d.conf;if(d.size!=null)best.votes[d.size]=(best.votes[d.size]||0)+1}
+  else{const t={id:cam.nid++,box:d.box,hits:1,miss:0,votes:{},counted:null,conf:d.conf};if(d.size!=null)t.votes[d.size]=1;cam.tracks.push(t);used.add(t)}
+ });
+ cam.tracks.forEach(t=>{if(!used.has(t))t.miss++});
+ cam.tracks.forEach(t=>{
+  if(t.hits<minHits)return;
+  const sz=topVote(t);
+  if(t.counted===null){
+   if(sz==null){cam.unk++;t.counted=-1}else{cam.counts[sz]++;t.counted=sz}
+   cam.confSum+=t.conf;cam.confN++;
+  }else if(sz!=null&&t.counted!==sz){
+   if(t.counted>=0)cam.counts[t.counted]--;else cam.unk--;
+   cam.counts[sz]++;t.counted=sz;
+  }
+ });
+ cam.tracks=cam.tracks.filter(t=>t.miss<=maxMiss);
+}
+function drawBoxes(clear){
+ const o=$('#cov');if(!o||!cv)return;
+ const w=cv.clientWidth,h=cv.clientHeight;if(o.width!==w)o.width=w;if(o.height!==h)o.height=h;
+ const g=o.getContext('2d');g.clearRect(0,0,w,h);if(clear)return;
+ cam.tracks.forEach(t=>{
+  if(t.miss>0)return;
+  const sz=topVote(t),c=sz==null?'#9e9e9e':COL[sz],[x,y,bw,bh]=t.box;
+  g.strokeStyle=c;g.lineWidth=3;g.strokeRect(x*w,y*h,bw*w,bh*h);
+  const lab=`#${t.id} ${sz==null?'?':SIZES[sz]} ${Math.round((t.conf||0)*100)}%`;g.font='bold 12px sans-serif';
+  const tw=g.measureText(lab).width+8,ty=Math.max(0,y*h-16);g.fillStyle=c;g.fillRect(x*w,ty,tw,16);g.fillStyle='#000';g.fillText(lab,x*w+4,ty+12);
+ });
+}
+function camError(e){
+ stopLive();cam.precise=false;
+ if(e&&e.noModel)camRefresh(true);else toast('분석 오류: '+(e&&e.message||e),1);
+ camRefresh();
+}
+async function liveTick(){
+ if(cam.busy||cam.source==='none'||cam.precise)return;
+ cam.busy=true;
+ try{const dets=await detect(cv);if(dets){trackStep(dets,3,4);drawBoxes();camRefresh()}}
+ catch(e){camError(e)}finally{cam.busy=false}
+}
+const seek=(v,t)=>new Promise(r=>{const f=()=>{v.removeEventListener('seeked',f);r()};v.addEventListener('seeked',f);v.currentTime=t});
+async function fixDuration(v){
+ if(isFinite(v.duration))return;
+ await new Promise(r=>{const f=()=>{v.removeEventListener('timeupdate',f);r()};v.addEventListener('timeupdate',f);v.currentTime=1e101});
+ await seek(v,0);
+}
+async function runPrecise(){
+ if(!modelUrl())return camRefresh(true);
+ if(cam.source!=='file')return toast('먼저 영상을 촬영하거나 불러오세요',1);
+ if(cam.precise)return;
+ stopLive();resetResults();cam.precise=true;cam.abort=false;cv.pause();
+ $('#cprogwrap').hidden=false;
+ try{
+  if(!(cv.readyState>=1))await new Promise(r=>cv.addEventListener('loadedmetadata',r,{once:true}));
+  await fixDuration(cv);
+  const dur=cv.duration,step=Math.max(.5,dur/150);let n=0;
+  for(let t=0;t<dur&&!cam.abort;t+=step){
+   await seek(cv,t);const dets=await detect(cv);if(dets)trackStep(dets,2,3);drawBoxes();camRefresh();
+   n++;$('#cprog').value=Math.min(100,t/dur*100);$('#cprogt').textContent=`정밀 분석 ${Math.min(100,Math.round(t/dur*100))}% (${n}프레임)`;
+  }
+  toast(cam.abort?'정밀 분석을 중단했습니다':'정밀 분석 완료');
+ }catch(e){camError(e)}
+ cam.precise=false;$('#cprogwrap').hidden=true;drawBoxes(true);camRefresh();
+}
+const CAM={
+ start:camStart,stop:camStop,
+ rec:()=>cam.rec?stopRec():startRec(),
+ live:()=>{if(cam.timer){stopLive();camRefresh();return}if(!modelUrl())return camRefresh(true);if(cam.source==='none')return toast('카메라를 시작하거나 영상을 불러오세요',1);cam.timer=setInterval(liveTick,1000);camRefresh()},
+ precise:runPrecise,
+ abort:()=>{cam.abort=true;stopLive();camRefresh()},
+ reset:()=>{if(confirm('인식 결과를 초기화할까요?'))resetResults()},
+ sync:()=>{
+  const tot=sum(cam.counts);if(!tot)return toast('반영할 마릿수가 없습니다',1);
+  const dock=$('#cdock2').value.trim();if(!dock)return toast('접안 부두를 입력하세요',1);
+  store.put('catches',{boat:BOAT,date:$('#cdate').value||today(),dock,counts:cam.counts.slice(),source:cam.confN?'ai':'manual',confidence:cam.confN?cam.confSum/cam.confN:null,createdAt:Date.now()});
+  toast('어획입력에 저장했습니다. 배차계산에 바로 반영됩니다');
+ },
+ vplay:async d=>{const v=await idb.tx('readonly',s=>s.get(d.id));if(v)playFile(v.blob)},
+ vsave:async d=>{const v=await idb.tx('readonly',s=>s.get(d.id));if(v)saveOut(v)},
+ vdel:async d=>{if(confirm('저장된 영상을 삭제할까요?')){await idb.tx('readwrite',s=>s.delete(d.id));refreshVideos()}}
+};
+
+/* ===== 시작 ===== */
+(async()=>{await store.init();render()})();
+</script>
+</body>
+</html>
