@@ -499,11 +499,22 @@ function camError(e){
  if(e&&e.noModel)camRefresh(true);else{toast('분석 오류: '+(e&&e.message||e),1);const t=$('#toast');clearTimeout(tt);tt=setTimeout(()=>t.className='',12000)}
  camRefresh();
 }
+async function detectRetry(src,tries){
+ let last;
+ for(let i=0;i<tries;i++){
+  try{return await detect(src)}
+  catch(e){if(e&&e.noModel)throw e;last=e;await new Promise(r=>setTimeout(r,1500*(i+1)))}
+ }
+ throw last;
+}
 async function liveTick(){
  if(cam.busy||cam.source==='none'||cam.precise)return;
  cam.busy=true;
- try{const dets=await detect(cv);if(dets){trackStep(dets,3,4);drawBoxes();camRefresh()}}
- catch(e){camError(e)}finally{cam.busy=false}
+ try{const dets=await detect(cv);cam.liveFail=0;if(dets){trackStep(dets,3,4);drawBoxes();camRefresh()}}
+ catch(e){
+  if(e&&e.noModel){camError(e)}
+  else{cam.liveFail=(cam.liveFail||0)+1;if(cam.liveFail>=3){cam.liveFail=0;camError(e)}else toast('분석 재시도 중… ('+cam.liveFail+'/3)',1)}
+ }finally{cam.busy=false}
 }
 const seek=(v,t)=>new Promise(r=>{const f=()=>{v.removeEventListener('seeked',f);r()};v.addEventListener('seeked',f);v.currentTime=t});
 async function fixDuration(v){
@@ -520,12 +531,15 @@ async function runPrecise(){
  try{
   if(!(cv.readyState>=1))await new Promise(r=>cv.addEventListener('loadedmetadata',r,{once:true}));
   await fixDuration(cv);
-  const dur=cv.duration,step=Math.max(.5,dur/150);let n=0;
+  const dur=cv.duration,step=Math.max(1,dur/40);let n=0,fails=0,skipped=0;
   for(let t=0;t<dur&&!cam.abort;t+=step){
-   await seek(cv,t);const dets=await detect(cv);if(dets)trackStep(dets,2,3);drawBoxes();camRefresh();
-   n++;$('#cprog').value=Math.min(100,t/dur*100);$('#cprogt').textContent=`정밀 분석 ${Math.min(100,Math.round(t/dur*100))}% (${n}프레임)`;
+   await seek(cv,t);
+   try{const dets=await detectRetry(cv,3);fails=0;if(dets)trackStep(dets,2,3)}
+   catch(e){if(e&&e.noModel)throw e;skipped++;fails++;if(fails>=4)throw e}
+   drawBoxes();camRefresh();
+   n++;$('#cprog').value=Math.min(100,t/dur*100);$('#cprogt').textContent=`정밀 분석 ${Math.min(100,Math.round(t/dur*100))}% (${n}프레임${skipped?', 실패 '+skipped:''})`;
   }
-  toast(cam.abort?'정밀 분석을 중단했습니다':'정밀 분석 완료');
+  toast(cam.abort?'정밀 분석을 중단했습니다':(skipped?`정밀 분석 완료 (실패한 프레임 ${skipped}개 건너뜀)`:'정밀 분석 완료'));
  }catch(e){camError(e)}
  cam.precise=false;$('#cprogwrap').hidden=true;drawBoxes(true);camRefresh();
 }
