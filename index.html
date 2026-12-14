@@ -454,7 +454,7 @@ async function detect(src){
  const blob=await new Promise(r=>c.toBlob(r,'image/jpeg',.7));
  const fd=new FormData();fd.append('image',blob,'frame.jpg');
  const res=await fetch(url,{method:'POST',body:fd});
- if(!res.ok)throw new Error('모델 서버 응답 오류 ('+res.status+')');
+ if(!res.ok){let m='';try{const e=await res.json();m=(e.error||'')+(e.detail?' · '+String(e.detail).slice(0,160):'')}catch(_){}throw new Error('모델 서버 응답 오류 ('+res.status+')'+(m?' '+m:''))}
  const j=await res.json();
  return (j.detections||[]).map(d=>normDet(d,c.width,c.height)).filter(Boolean);
 }
@@ -496,7 +496,7 @@ function drawBoxes(clear){
 }
 function camError(e){
  stopLive();cam.precise=false;
- if(e&&e.noModel)camRefresh(true);else toast('분석 오류: '+(e&&e.message||e),1);
+ if(e&&e.noModel)camRefresh(true);else{toast('분석 오류: '+(e&&e.message||e),1);const t=$('#toast');clearTimeout(tt);tt=setTimeout(()=>t.className='',12000)}
  camRefresh();
 }
 async function liveTick(){
